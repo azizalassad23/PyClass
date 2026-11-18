@@ -85,6 +85,8 @@ export const PAKET: DefinisiPaket[] = [
     posisi: ['u3-p1', 'u3-p2', 'u3-p3', 'u3-p4', 'u3-p5'] },
   { paket: 'kuis-u4', judul: 'Kuis Unit 4', subjudul: 'Perulangan', jenis: 'kuis', durasiMenit: 20,
     posisi: ['u4-p1', 'u4-p2', 'u4-p3', 'u4-p4', 'u4-p5'] },
+  { paket: 'uji-u4', judul: 'Uji Materi Unit 4', subjudul: 'Perulangan · 7 soal (4 mudah, 2 sedang, 1 sulit)', jenis: 'kuis',
+    durasiMenit: 30, posisi: Array.from({ length: 7 }, (_, i) => `u4u-p${i + 1}`) },
   { paket: 'kuis-u5', judul: 'Kuis Unit 5', subjudul: 'Koleksi Data', jenis: 'kuis', durasiMenit: 20,
     posisi: ['u5-p1', 'u5-p2', 'u5-p3', 'u5-p4', 'u5-p5'] },
   { paket: 'kuis-u6', judul: 'Kuis Unit 6', subjudul: 'String', jenis: 'kuis', durasiMenit: 20,

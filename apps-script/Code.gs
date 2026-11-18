@@ -822,7 +822,9 @@ function posisiPaket(paket) {
     'term-1':     POSISI_TERM_1,
     // Remedial TQ: 8 soal tetap (4 mudah, 3 sedang, 1 sulit). Soalnya berjenis
     // "remedial" di _Bank sehingga tidak ikut terambil komposisi acak TERM QUIZ.
-    'remedial-tq': ['rm-p1', 'rm-p2', 'rm-p3', 'rm-p4', 'rm-p5', 'rm-p6', 'rm-p7', 'rm-p8']
+    'remedial-tq': ['rm-p1', 'rm-p2', 'rm-p3', 'rm-p4', 'rm-p5', 'rm-p6', 'rm-p7', 'rm-p8'],
+    // Uji Materi Unit 4: 7 soal tetap (4 mudah, 2 sedang, 1 sulit), nilainya masuk sheet Kuis.
+    'uji-u4': ['u4u-p1', 'u4u-p2', 'u4u-p3', 'u4u-p4', 'u4u-p5', 'u4u-p6', 'u4u-p7']
   };
   if (peta[paket]) return peta[paket];
   var cocok = /^kuis-(u\d)$/.exec(paket);
@@ -839,6 +841,7 @@ function judulPaket(paket) {
   if (paket === 'pra-term') return 'Pra-Term Quiz';
   if (paket === 'term-1') return 'Term Quiz 1';
   if (paket === 'remedial-tq') return 'Remedial TQ';
+  if (paket === 'uji-u4') return 'Uji Materi Unit 4';
   if (paket === TERM_KHUSUS.paket) return TERM_KHUSUS.judul;
   var cocok = /^kuis-u(\d)$/.exec(paket);
   return cocok ? 'Kuis Unit ' + cocok[1] : paket;
@@ -849,7 +852,7 @@ function jenisPaket(paket) {
   // Semua term quiz masuk ke sheet "<Kelas> — Term Quiz"; kolom Paket membedakannya.
   // Remedial TQ ikut sheet "<Kelas> — Term Quiz"; kolom Paket membedakannya.
   if (paket === 'pra-term' || paket === 'remedial-tq' || /^term-/.test(paket)) return 'termquiz';
-  if (/^kuis-/.test(paket)) return 'kuis';
+  if (/^kuis-/.test(paket) || paket === 'uji-u4') return 'kuis';
   return 'ujian';
 }
 
