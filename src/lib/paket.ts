@@ -85,6 +85,11 @@ export const PAKET: DefinisiPaket[] = [
     posisi: ['u3-p1', 'u3-p2', 'u3-p3', 'u3-p4', 'u3-p5'] },
   { paket: 'kuis-u4', judul: 'Kuis Unit 4', subjudul: 'Perulangan', jenis: 'kuis', durasiMenit: 20,
     posisi: ['u4-p1', 'u4-p2', 'u4-p3', 'u4-p4', 'u4-p5'] },
+  // Pre-FE dan FE dibuka murid dari menu beranda; di sini hanya untuk uji coba guru.
+  { paket: 'pre-fe', judul: 'PRE-FE 2026/2027', subjudul: 'Unit 1–4 · 10 soal mudah–sedang, dengan pembahasan', jenis: 'ujian',
+    durasiMenit: 120, posisi: Array.from({ length: 10 }, (_, i) => `pf-p${String(i + 1).padStart(2, '0')}`), khusus: true },
+  { paket: 'fe', judul: 'FE 2026/2027', subjudul: 'Unit 1–4 · 10 soal mudah–sedang, 2 berbahasa Inggris', jenis: 'ujian',
+    durasiMenit: 120, posisi: Array.from({ length: 10 }, (_, i) => `fe-p${String(i + 1).padStart(2, '0')}`), khusus: true },
   { paket: 'uji-u4', judul: 'Uji Materi Unit 4', subjudul: 'Perulangan · 7 soal (4 mudah, 2 sedang, 1 sulit)', jenis: 'kuis',
     durasiMenit: 30, posisi: Array.from({ length: 7 }, (_, i) => `u4u-p${i + 1}`) },
   { paket: 'kuis-u5', judul: 'Kuis Unit 5', subjudul: 'Koleksi Data', jenis: 'kuis', durasiMenit: 20,

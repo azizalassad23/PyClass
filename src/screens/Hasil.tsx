@@ -111,7 +111,19 @@ export function Hasil() {
                     {hasil.perSoal.map((s, i) => (
                       <tr key={s.soalId}>
                         <td style={{ fontFamily: 'var(--mono)', color: 'var(--muted-2)' }}>{i + 1}</td>
-                        <td>{s.judul}</td>
+                        <td>
+                          {s.judul}
+                          {s.pembahasan && (
+                            <details style={{ marginTop: 8 }}>
+                              <summary className="btn btn--ghost btn--sm" style={{ display: 'inline-flex', cursor: 'pointer', listStyle: 'none' }}>
+                                Pembahasan
+                              </summary>
+                              <ol style={{ margin: '10px 0 4px', paddingLeft: 20, fontSize: 14, lineHeight: 1.65, color: 'var(--body)' }}>
+                                {s.pembahasan.split('\n').filter(Boolean).map((langkah, k) => <li key={k}>{langkah}</li>)}
+                              </ol>
+                            </details>
+                          )}
+                        </td>
                         <td style={{ fontFamily: 'var(--mono)', color: s.lulus === s.total ? 'var(--leaf-deep)' : 'var(--brand-deep)' }}>
                           {'✓'.repeat(s.lulus)}{'✗'.repeat(Math.max(0, s.total - s.lulus))} {s.lulus}/{s.total}
                         </td>

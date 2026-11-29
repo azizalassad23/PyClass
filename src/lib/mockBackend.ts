@@ -12,7 +12,9 @@ import { PAKET_BY_ID, type DefinisiPaket } from './paket';
 import { normalisasiKeluaran } from './format';
 import { hashSeed, kodeKonfirmasi, mulberry32, pilihAcak } from './rng';
 import { baca, daftarKunci, tulis } from './storage';
-import { TERM_QUIZ, termQuizTerbuka } from './termQuiz';
+import { FE, KODE_KHUSUS, PRE_FE, sudahBuka, sudahTutup, TERM_QUIZ, type SesiKhusus } from './termQuiz';
+
+const SESI_KHUSUS: SesiKhusus[] = [TERM_QUIZ, PRE_FE, FE];
 import type {
   BarisPantau, BarisRekap, Denyut, HasilPenilaian, Kelas, KelasSesi, KirimanKecurangan,
   PaketUjian, SesiInfo, Soal, SubmitPayload,
@@ -40,28 +42,31 @@ function simpanSesi(daftar: SesiInfo[]): void {
   tulis(K_SESI, daftar);
 }
 
-/** Meniru pastikanSesiKhusus di Code.gs: sesi TERM QUIZ dibuat pada akses pertama. */
-function pastikanSesiKhusus(): void {
+/** Meniru pastikanSesiKhusus di Code.gs: sesi tanpa kode dibuat pada akses pertama setelah jam buka. */
+function pastikanSesiKhusus(k: SesiKhusus): void {
+  if (!sudahBuka(k)) return;
   const daftar = semuaSesi();
-  if (daftar.some((s) => s.kode === TERM_QUIZ.kode)) return;
-  const rand = mulberry32(hashSeed('keluar', TERM_QUIZ.kode, String(Date.now())));
+  if (daftar.some((s) => s.kode === k.kode)) return;
+  const rand = mulberry32(hashSeed('keluar', k.kode, String(Date.now())));
   daftar.push({
-    kode: TERM_QUIZ.kode, kelas: 'SEMUA', paket: TERM_QUIZ.paket, jenis: 'termquiz',
-    judul: TERM_QUIZ.judul, durasiMenit: TERM_QUIZ.durasiMenit, dibukaPada: TERM_QUIZ.bukaPada,
+    kode: k.kode, kelas: 'SEMUA', paket: k.paket, jenis: PAKET_BY_ID.get(k.paket)?.jenis ?? 'ujian',
+    judul: k.judul, durasiMenit: k.durasiMenit, dibukaPada: k.bukaPada,
     ditutupPada: null, status: 'berjalan', kodeKeluar: String(100000 + Math.floor(rand() * 900000)),
   });
   simpanSesi(daftar);
 }
 
-/** Meniru tolakSebelumBuka di Code.gs. */
-function tolakSebelumBuka(kode: string): void {
-  if (kode === TERM_QUIZ.kode && !termQuizTerbuka()) {
-    throw new Error(`${TERM_QUIZ.judul} baru dibuka ${TERM_QUIZ.labelBuka}.`);
-  }
+/** Meniru tolakDiLuarJadwal di Code.gs. */
+function tolakSebelumBuka(kode: string, toleransiMenit = 0): void {
+  const k = SESI_KHUSUS.find((s) => s.kode === kode);
+  if (!k) return;
+  if (!sudahBuka(k)) throw new Error(`${k.judul} baru dibuka ${k.labelBuka}.`);
+  if (sudahTutup(k, Date.now() - toleransiMenit * 60_000)) throw new Error(`${k.judul} sudah ditutup pukul ${k.labelTutup}.`);
 }
 
 export function cariSesi(kode: string): SesiInfo | null {
-  if (kode === TERM_QUIZ.kode) pastikanSesiKhusus();
+  const khusus = SESI_KHUSUS.find((s) => s.kode === kode);
+  if (khusus) pastikanSesiKhusus(khusus);
   const cocok = semuaSesi().filter((s) => s.kode === kode);
   if (cocok.length === 0) return null;
   // Bila ada lebih dari satu (riwayat lama), yang berjalan selalu menang —
@@ -81,7 +86,7 @@ export function cekSesi(kode: string): SesiInfo {
 }
 
 export function sesiAktifKelas(kelas: Kelas): SesiInfo | null {
-  pastikanSesiKhusus();
+  SESI_KHUSUS.forEach(pastikanSesiKhusus);
   // Sesi gabungan ('SEMUA') ikut terpakai oleh setiap kelas.
   const s = semuaSesi().find(
     (x) => (x.kelas === kelas || x.kelas === 'SEMUA') && x.status === 'berjalan',
@@ -97,7 +102,7 @@ export function bukaSesi(kelas: KelasSesi, paket: string, durasiMenit: number): 
   // Sesi berjalan yang kelasnya beririsan ditutup; 'SEMUA' beririsan dengan semuanya.
   // TERM QUIZ hanya ditutup guru secara langsung, tidak ikut tertutup di sini.
   const daftar = semuaSesi().map((s) =>
-    s.kode !== TERM_QUIZ.kode &&
+    !KODE_KHUSUS.has(s.kode) &&
     (s.kelas === kelas || s.kelas === 'SEMUA' || kelas === 'SEMUA') && s.status === 'berjalan'
       ? { ...s, status: 'ditutup' as const }
       : s,
@@ -219,6 +224,7 @@ export function ambilPaket(kodeSesi: string, nis: string): PaketUjian {
 // ── Penilaian ────────────────────────────────────────────────────────────────
 
 export function nilaiSubmisi(p: SubmitPayload): HasilPenilaian {
+  tolakSebelumBuka(p.sesi, 15);
   const perSoal: HasilPenilaian['perSoal'] = [];
   let lulusTotal = 0;
   let testTotal = 0;
@@ -240,7 +246,10 @@ export function nilaiSubmisi(p: SubmitPayload): HasilPenilaian {
     }
     const total = kunci.length;
     const nilai = total === 0 ? 0 : Math.round((lulus / total) * 100);
-    perSoal.push({ soalId: soal.id, judul: soal.judul, lulus, total, nilai });
+    perSoal.push({
+      soalId: soal.id, judul: soal.judul, lulus, total, nilai,
+      ...(p.paket === PRE_FE.paket && soal.pembahasan ? { pembahasan: soal.pembahasan } : {}),
+    });
     lulusTotal += lulus;
     testTotal += total;
     bobotTotal += soal.bobot;

@@ -1,5 +1,6 @@
 import { HashRouter, Route, Routes } from 'react-router-dom';
 import { PythonProvider } from './python/PythonProvider';
+import { FE, PRE_FE, TERM_QUIZ } from './lib/termQuiz';
 import { Beranda } from './screens/Beranda';
 import { Materi } from './screens/Materi';
 import { UjianMasuk } from './screens/UjianMasuk';
@@ -25,7 +26,9 @@ export default function App() {
           <Route path="/materi/:slug" element={<Materi />} />
           <Route path="/ujian" element={<UjianMasuk />} />
           {/* TERM QUIZ: tanpa kode sesi, dibuka dari menu beranda. */}
-          <Route path="/term-quiz" element={<UjianMasuk khusus />} />
+          <Route path="/term-quiz" element={<UjianMasuk khusus={TERM_QUIZ} />} />
+          <Route path="/pre-fe" element={<UjianMasuk khusus={PRE_FE} />} />
+          <Route path="/fe" element={<UjianMasuk khusus={FE} />} />
           <Route path="/ujian/kerjakan" element={<Ujian />} />
           <Route path="/ujian/hasil" element={<Hasil />} />
           <Route path="/tantangan" element={<TantanganMenu />} />

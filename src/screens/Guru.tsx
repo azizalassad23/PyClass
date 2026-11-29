@@ -7,7 +7,7 @@ import {
 } from '../lib/api';
 import { angkaId, jam, sejakDetik, tanggalPanjang } from '../lib/format';
 import { NAMA_SHEET_JENIS, PAKET } from '../lib/paket';
-import { TERM_QUIZ } from '../lib/termQuiz';
+import { KODE_KHUSUS, TERM_QUIZ } from '../lib/termQuiz';
 import { KELAS_LIST, type BarisRekap, type Kelas, type SesiInfo } from '../lib/types';
 import { baca, tulis } from '../lib/storage';
 
@@ -333,9 +333,9 @@ function PapanGuru({ pin, onKeluar }: { pin: string; onKeluar: () => void }) {
                 <p style={{ margin: 0, fontSize: 14, lineHeight: 1.7, color: 'var(--body)' }}>
                   Durasi {sesi.durasiMenit} menit
                   <br />
-                  {/* TERM QUIZ tidak punya jam tutup: timer dihitung per murid sejak ia
-                      mulai, dan sesinya berakhir saat guru menekan Tutup sesi. */}
-                  {sesi.kode === TERM_QUIZ.kode
+                  {/* Sesi tanpa kode (TERM QUIZ, Pre-FE, FE): timer dihitung per murid sejak
+                      ia mulai, dan sesinya berakhir saat guru menekan Tutup sesi. */}
+                  {KODE_KHUSUS.has(sesi.kode)
                     ? <>Dibuka {jam(sesi.dibukaPada)} · ditutup manual oleh guru · {sesi.durasiMenit} menit per murid</>
                     : <>Dibuka {jam(sesi.dibukaPada)} · tutup otomatis {jam(sesi.dibukaPada + sesi.durasiMenit * 60_000)}</>}
                   <br />
@@ -354,14 +354,14 @@ function PapanGuru({ pin, onKeluar }: { pin: string; onKeluar: () => void }) {
             </section>
           )}
 
-          {/* TERM QUIZ berjalan terpisah dari sesi lain, jadi selama ia berjalan guru
-              tetap bisa membuka sesi baru — termasuk uji coba TERM QUIZ sebelum jam buka. */}
-          {(!sesi || sesi.kode === TERM_QUIZ.kode) && (
+          {/* Sesi tanpa kode berjalan terpisah dari sesi lain, jadi selama ia berjalan
+              guru tetap bisa membuka sesi baru — termasuk uji coba sebelum jam buka. */}
+          {(!sesi || KODE_KHUSUS.has(sesi.kode)) && (
             <section className="card" style={{ marginBottom: 24 }}>
               <h2 style={{ fontSize: 19, margin: '0 0 12px' }}>{sesi ? 'Buka sesi lain' : 'Buka sesi baru'}</h2>
               {sesi && (
                 <p style={{ fontSize: 13, color: 'var(--muted-2)', margin: '-4px 0 14px', lineHeight: 1.6 }}>
-                  {TERM_QUIZ.judul} tetap berjalan dan tidak ikut tertutup oleh sesi yang dibuka di sini.
+                  {sesi.judul} tetap berjalan dan tidak ikut tertutup oleh sesi yang dibuka di sini.
                 </p>
               )}
               <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'flex-end' }}>
@@ -381,7 +381,7 @@ function PapanGuru({ pin, onKeluar }: { pin: string; onKeluar: () => void }) {
                     ))}
                     {/* Paket khusus dibuka murid dari menu beranda. Dibuka dari sini, ia
                         menjadi sesi biasa dengan kode 6 digit dan TANPA batas jam: soalnya
-                        sama persis (7/5/3), cocok untuk uji coba guru sebelum jam buka. */}
+                        sama persis, cocok untuk uji coba guru sebelum jam buka. */}
                     {PAKET.filter((p) => p.khusus).map((p) => (
                       <option key={p.paket} value={p.paket}>{p.judul} — uji coba guru, pakai kode sesi, tanpa batas jam</option>
                     ))}
@@ -415,7 +415,7 @@ function PapanGuru({ pin, onKeluar }: { pin: string; onKeluar: () => void }) {
                   <span style={{ fontSize: 12.5, color: 'var(--muted-2)', lineHeight: 1.6 }}>
                     Satu kode sesi dan satu kode keluar dipakai {KELAS_LIST.join(', ')}. Murid tetap memilih
                     kelasnya sendiri, dan nilainya masuk ke sheet kelas itu. Membuka sesi ini menutup sesi
-                    kelas mana pun yang sedang berjalan, kecuali {TERM_QUIZ.judul}.
+                    kelas mana pun yang sedang berjalan, kecuali sesi tanpa kode (TERM QUIZ, Pre-FE, FE).
                   </span>
                 </span>
               </label>

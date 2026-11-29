@@ -74,7 +74,8 @@ export interface HasilPenilaian {
   nilai: number;
   testLulus: number;
   testTotal: number;
-  perSoal: { soalId: string; judul: string; lulus: number; total: number; nilai: number }[];
+  /** `pembahasan` hanya ada untuk Pre-FE: langkah-langkah, satu per baris. */
+  perSoal: { soalId: string; judul: string; lulus: number; total: number; nilai: number; pembahasan?: string }[];
   konfirmasi: string;
   /** Unit yang perlu diulang, dihitung server dari soal yang lemah. */
   perluDiulang?: string[];
@@ -137,6 +138,8 @@ export interface SoalBank extends Soal {
   outputKunci: string[];
   /** Solusi guru — dipakai "Periksa Bank Soal" untuk memvalidasi kunci. */
   kodeReferensi: string;
+  /** Langkah pembahasan Pre-FE, satu per baris; dikirim hanya setelah jawaban dinilai. */
+  pembahasan?: string;
 }
 
 /** Kabar berkala dari murid yang sedang mengerjakan (papan pantau guru). */

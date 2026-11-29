@@ -4,18 +4,18 @@ import { LencanaDemo, Logo } from '../components/Header';
 import { ambilPaket, cekSesi, daftarSesiDemo, MODE_DEMO } from '../lib/api';
 import { KELAS_LIST, type Kelas } from '../lib/types';
 import { simpanUjian } from '../lib/sesiUjian';
-import { sisaMenujuBuka, TERM_QUIZ, termQuizTerbuka } from '../lib/termQuiz';
+import { sisaMenujuBuka, sudahBuka, sudahTutup, type SesiKhusus } from '../lib/termQuiz';
 import { layarPenuhDidukung, masukLayarPenuh } from '../lib/useLayarPenuh';
 import { usePython } from '../python/PythonProvider';
 
 /**
  * W3 — mockup 1f: identifikasi murid + kode sesi.
  *
- * Dengan `khusus`, layar ini menjadi pintu TERM QUIZ: kode sesi tidak ditanyakan
- * karena sudah tetap, dan tombol Mulai terkunci sampai jam buka. Jam di sini
- * hanya untuk tampilan — server tetap menolak memberi soal sebelum jam buka.
+ * Dengan `khusus`, layar ini menjadi pintu sesi tanpa kode (TERM QUIZ, Pre-FE,
+ * FE): kode sesi sudah tetap, dan tombol Mulai terkunci di luar jadwal. Jam di
+ * sini hanya untuk tampilan — server tetap menolak memberi soal di luar jadwal.
  */
-export function UjianMasuk({ khusus = false }: { khusus?: boolean }) {
+export function UjianMasuk({ khusus }: { khusus?: SesiKhusus }) {
   const navigate = useNavigate();
   const { fase, panaskan } = usePython();
 
@@ -33,16 +33,17 @@ export function UjianMasuk({ khusus = false }: { khusus?: boolean }) {
   // F-E06 — Pyodide sudah diunduh sebelum timer mulai.
   useEffect(() => { panaskan(); }, [panaskan]);
 
-  const kodeSesi = khusus ? TERM_QUIZ.kode : digit.join('');
+  const kodeSesi = khusus ? khusus.kode : digit.join('');
 
-  // Hitung mundur menuju jam buka TERM QUIZ, diperbarui tiap detik.
+  // Hitung mundur menuju jam buka, diperbarui tiap detik.
   const [sekarang, setSekarang] = useState(() => Date.now());
   useEffect(() => {
     if (!khusus) return;
     const id = window.setInterval(() => setSekarang(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, [khusus]);
-  const terkunci = khusus && !termQuizTerbuka(sekarang);
+  const ditutup = Boolean(khusus && sudahTutup(khusus, sekarang));
+  const terkunci = Boolean(khusus && (!sudahBuka(khusus, sekarang) || ditutup));
 
   const isiDigit = (i: number, nilai: string) => {
     const bersih = nilai.replace(/\D/g, '');
@@ -86,6 +87,10 @@ export function UjianMasuk({ khusus = false }: { khusus?: boolean }) {
         return;
       }
       const paket = await ambilPaket(kodeSesi, nis.trim());
+      // Sesi berjam tutup (FE): waktu murid berakhir paling lambat di jam tutup, walau baru mulai.
+      if (khusus?.tutupPada) {
+        paket.durasiMenit = Math.min(paket.durasiMenit, Math.floor((khusus.tutupPada - Date.now()) / 60_000));
+      }
       simpanUjian({
         identitas: { nama: nama.trim(), nis: nis.trim(), kelas, sesi: kodeSesi },
         paket,
@@ -117,22 +122,24 @@ export function UjianMasuk({ khusus = false }: { khusus?: boolean }) {
           {khusus ? 'Tanpa kode sesi' : 'Masukkan kode sesi dari guru'}
         </span>
         <h1 style={{ fontSize: 'clamp(32px, 4.6vw, 46px)', lineHeight: 1.08, margin: '0 0 14px', maxWidth: 440 }}>
-          {khusus ? TERM_QUIZ.judul : 'Ujian & Kuis'}
+          {khusus ? khusus.judul : 'Ujian & Kuis'}
         </h1>
         <p style={{ fontSize: 16.5, lineHeight: 1.65, color: 'var(--muted)', margin: '0 0 30px', maxWidth: 420 }}>
           {khusus
-            ? 'Soal berbahasa Inggris dari Unit 1–3. Setiap murid mendapat susunan soal yang berbeda. Pastikan perangkatmu terhubung internet sebelum menekan Mulai.'
+            ? `${khusus.pengantar} Pastikan perangkatmu terhubung internet sebelum menekan Mulai.`
             : 'Paket soal dan durasinya ditentukan oleh sesi yang dibuka guru. Pastikan perangkatmu terhubung internet sebelum menekan Masuk.'}
         </p>
 
         {khusus ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 420 }}>
+            <Fakta besar={String(khusus.jumlahSoal)} judul="soal pemrograman" ket={khusus.rincian} />
             <Fakta
-              besar={String(TERM_QUIZ.jumlahSoal)}
-              judul="soal pemrograman"
-              ket={`${TERM_QUIZ.komposisi.mudah} mudah · ${TERM_QUIZ.komposisi.sedang} sedang · ${TERM_QUIZ.komposisi.sulit} sulit, diacak per murid`}
+              besar={String(khusus.durasiMenit)}
+              judul="menit"
+              ket={khusus.labelTutup
+                ? `dihitung sejak kamu menekan Mulai, tetapi berakhir paling lambat pukul ${khusus.labelTutup}`
+                : 'dihitung sejak kamu menekan Mulai, tetap jalan meski halaman di-refresh'}
             />
-            <Fakta besar={String(TERM_QUIZ.durasiMenit)} judul="menit" ket="dihitung sejak kamu menekan Mulai, tetap jalan meski halaman di-refresh" />
             <Fakta besar="✓" judul="jawaban tersimpan otomatis" ket="setiap 10 detik di perangkat ini" />
           </div>
         ) : (
@@ -229,10 +236,16 @@ export function UjianMasuk({ khusus = false }: { khusus?: boolean }) {
                 lineHeight: 1.6,
               }}
             >
-              <b>Belum dibuka.</b> {TERM_QUIZ.judul} dibuka {TERM_QUIZ.labelBuka}.
-              <br />
-              Dibuka dalam <b style={{ fontFamily: 'var(--mono)' }}>{sisaMenujuBuka(sekarang)}</b>. Kamu boleh
-              mengisi identitas sekarang.
+              {ditutup ? (
+                <><b>Sudah ditutup.</b> {khusus?.judul} ditutup pukul {khusus?.labelTutup}.</>
+              ) : khusus && (
+                <>
+                  <b>Belum dibuka.</b> {khusus.judul} dibuka {khusus.labelBuka}.
+                  <br />
+                  Dibuka dalam <b style={{ fontFamily: 'var(--mono)' }}>{sisaMenujuBuka(khusus, sekarang)}</b>. Kamu boleh
+                  mengisi identitas sekarang.
+                </>
+              )}
             </div>
           )}
 
@@ -265,7 +278,7 @@ export function UjianMasuk({ khusus = false }: { khusus?: boolean }) {
             type="submit" className="btn btn--primary btn--block" style={{ fontSize: 17, padding: 16 }}
             disabled={memuat || terkunci}
           >
-            {memuat ? 'Memuat soal…' : terkunci ? 'Belum dibuka' : khusus ? 'Mulai TERM QUIZ' : 'Masuk Ujian'}
+            {memuat ? 'Memuat soal…' : ditutup ? 'Sudah ditutup' : terkunci ? 'Belum dibuka' : khusus ? `Mulai ${khusus.judul}` : 'Masuk Ujian'}
           </button>
           <p style={{ fontSize: 12, color: 'var(--muted-2)', margin: '14px 0 0', textAlign: 'center' }}>
             Menekan tombol ini memulai timer dan membuka layar penuh. Keluar layar penuh, pindah tab, atau membuka

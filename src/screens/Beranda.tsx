@@ -6,7 +6,7 @@ import { halamanUnit } from '../content/loader';
 import { baca } from '../lib/storage';
 import type { TerakhirDibaca } from '../lib/jejakBelajar';
 import { unitSelesai } from '../lib/jejakBelajar';
-import { sisaMenujuBuka, TERM_QUIZ, termQuizTerbuka } from '../lib/termQuiz';
+import { MENU_KHUSUS, sisaMenujuBuka, sudahBuka, sudahTutup, type SesiKhusus } from '../lib/termQuiz';
 
 /** W1 — mockup 1a: beranda dengan peta 8 unit sebagai kartu. */
 export function Beranda() {
@@ -76,7 +76,7 @@ export function Beranda() {
           ))}
         </div>
 
-        <KartuTermQuiz />
+        {MENU_KHUSUS.map((s) => <KartuKhusus key={s.kode} s={s} />)}
       </section>
 
       <footer style={{ borderTop: '1px solid var(--line)', padding: '24px clamp(16px, 3vw, 32px) 40px' }}>
@@ -94,18 +94,19 @@ export function Beranda() {
 }
 
 /**
- * Menu TERM QUIZ di bawah daftar unit. Sebelum jam buka, kartunya terkunci dan
- * menampilkan hitung mundur. Jam perangkat hanya dipakai untuk tampilan; server
- * yang menentukan kapan soal boleh diberikan.
+ * Menu sesi tanpa kode (Pre-FE, FE) di bawah daftar unit. Sebelum jam buka,
+ * kartunya terkunci dan menampilkan hitung mundur. Jam perangkat hanya dipakai
+ * untuk tampilan; server yang menentukan kapan soal boleh diberikan.
  */
-function KartuTermQuiz() {
+function KartuKhusus({ s }: { s: SesiKhusus }) {
   const [sekarang, setSekarang] = useState(() => Date.now());
-  const terbuka = termQuizTerbuka(sekarang);
+  const ditutup = sudahTutup(s, sekarang);
+  const terbuka = sudahBuka(s, sekarang) && !ditutup;
   useEffect(() => {
-    if (terbuka) return;
+    if (ditutup) return;
     const id = window.setInterval(() => setSekarang(Date.now()), 1000);
     return () => window.clearInterval(id);
-  }, [terbuka]);
+  }, [ditutup]);
 
   const isi = (
     <div style={{ display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}>
@@ -118,22 +119,23 @@ function KartuTermQuiz() {
           fontFamily: 'var(--display)', fontSize: 20,
         }}
       >
-        TQ
+        {s.singkat}
       </span>
       <div style={{ flex: '1 1 260px', minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 4 }}>
-          <h3 style={{ fontSize: 22, margin: 0, letterSpacing: '.01em' }}>{TERM_QUIZ.judul}</h3>
+          <h3 style={{ fontSize: 22, margin: 0, letterSpacing: '.01em' }}>{s.judul}</h3>
           <span className={terbuka ? 'pill pill--brand' : 'pill pill--quiet'}>
-            {terbuka ? 'Dibuka' : 'Terkunci'}
+            {terbuka ? 'Dibuka' : ditutup ? 'Ditutup' : 'Terkunci'}
           </span>
         </div>
         <p style={{ fontSize: 13.5, lineHeight: 1.55, color: 'var(--muted)', margin: 0 }}>
-          {TERM_QUIZ.jumlahSoal} soal Unit 1–3 · {TERM_QUIZ.durasiMenit} menit sejak kamu mulai · tanpa kode sesi,
-          cukup nama, kelas, dan NIS
+          {s.jumlahSoal} soal · {s.durasiMenit} menit
+          {s.labelTutup ? ` · ${s.labelBuka} sampai ${s.labelTutup}` : ' sejak kamu mulai'}
+          {' '}· tanpa kode sesi, cukup nama, kelas, dan NIS
         </p>
-        {!terbuka && (
+        {!terbuka && !ditutup && (
           <p style={{ fontSize: 13, color: 'var(--brand-deep)', margin: '6px 0 0' }}>
-            Dibuka {TERM_QUIZ.labelBuka} · <b style={{ fontFamily: 'var(--mono)' }}>{sisaMenujuBuka(sekarang)}</b> lagi
+            Dibuka {s.labelBuka} · <b style={{ fontFamily: 'var(--mono)' }}>{sisaMenujuBuka(s, sekarang)}</b> lagi
           </p>
         )}
       </div>
@@ -142,7 +144,7 @@ function KartuTermQuiz() {
         aria-hidden="true"
         style={{ pointerEvents: 'none', opacity: terbuka ? 1 : 0.6 }}
       >
-        {terbuka ? 'Mulai →' : 'Belum dibuka'}
+        {terbuka ? 'Mulai →' : ditutup ? 'Sudah ditutup' : 'Belum dibuka'}
       </span>
     </div>
   );
@@ -158,7 +160,7 @@ function KartuTermQuiz() {
   // Terkunci tetap berupa tautan: halaman masuk menjelaskan kapan dibuka dan
   // murid sudah bisa mengisi identitasnya lebih dulu.
   return (
-    <Link to="/term-quiz" style={gaya} aria-label={`${TERM_QUIZ.judul}${terbuka ? '' : ', belum dibuka'}`}>
+    <Link to={s.rute} style={gaya} aria-label={`${s.judul}${terbuka ? '' : ditutup ? ', sudah ditutup' : ', belum dibuka'}`}>
       {isi}
     </Link>
   );

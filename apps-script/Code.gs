@@ -47,27 +47,73 @@ var TERM_KHUSUS = {
   komposisi: [['mudah', 7], ['sedang', 5], ['sulit', 3]]
 };
 
-function sesiKhusus(kode) { return String(kode) === TERM_KHUSUS.kode; }
+/** Pre-FE: latihan sebelum FE, langsung terbuka sampai guru menutupnya. Pembahasan tampil setelah kirim. */
+var PRE_FE = {
+  kode: 'PREFE-2627',
+  paket: 'pre-fe',
+  judul: 'PRE-FE 2026/2027',
+  durasiMenit: 120,
+  buka: new Date('2026-11-29T00:00:00+07:00'),
+  labelBuka: 'Minggu, 29 November 2026'
+};
 
-/** Pesan penolakan bila TERM QUIZ belum dibuka; null bila sudah boleh. */
-function tolakSebelumBuka(kode) {
-  if (!sesiKhusus(kode) || new Date() >= TERM_KHUSUS.buka) return null;
-  return TERM_KHUSUS.judul + ' baru dibuka ' + TERM_KHUSUS.labelBuka + '.';
+/** FE: hanya dapat dikerjakan Selasa, 1 Desember 2026 pukul 10.00–12.00 WIB. */
+var FE = {
+  kode: 'FE-2627',
+  paket: 'fe',
+  judul: 'FE 2026/2027',
+  durasiMenit: 120,
+  buka: new Date('2026-12-01T10:00:00+07:00'),
+  labelBuka: 'Selasa, 1 Desember 2026 pukul 10.00 WIB',
+  tutup: new Date('2026-12-01T12:00:00+07:00'),
+  labelTutup: '12.00 WIB'
+};
+
+/** Semua sesi yang dibuka dari menu beranda tanpa kode sesi. */
+var SESI_KHUSUS = [TERM_KHUSUS, PRE_FE, FE];
+
+/** Kiriman jawaban masih diterima sebentar setelah jam tutup: menjalankan uji dan mengirim butuh waktu. */
+var TOLERANSI_KIRIM_MENIT = 15;
+
+function cariKhusus(kode) {
+  for (var i = 0; i < SESI_KHUSUS.length; i++) {
+    if (String(kode) === SESI_KHUSUS[i].kode) return SESI_KHUSUS[i];
+  }
+  return null;
 }
 
-/** Membuat baris sesi TERM QUIZ di _Sesi bila belum ada. Aman dipanggil berulang. */
-function pastikanSesiKhusus() {
+function sesiKhusus(kode) { return cariKhusus(kode) !== null; }
+
+/** Pesan penolakan bila sesi khusus belum dibuka atau sudah ditutup; null bila boleh. */
+function tolakDiLuarJadwal(kode, toleransiMenit) {
+  var k = cariKhusus(kode);
+  if (!k) return null;
+  var sekarang = new Date().getTime();
+  if (sekarang < k.buka.getTime()) return k.judul + ' baru dibuka ' + k.labelBuka + '.';
+  if (k.tutup && sekarang >= k.tutup.getTime() + (toleransiMenit || 0) * 60000) {
+    return k.judul + ' sudah ditutup pukul ' + k.labelTutup + '.';
+  }
+  return null;
+}
+
+/**
+ * Membuat baris sesi khusus di _Sesi bila belum ada. Aman dipanggil berulang.
+ * Baris baru dibuat setelah jam buka, supaya kartu sesi di halaman guru tidak
+ * menampilkan FE berhari-hari sebelum hari H.
+ */
+function pastikanSesiKhusus(k) {
+  if (new Date() < k.buka) return;
   var sheet = sheetSesi();
   var data = sheet.getDataRange().getValues();
   for (var r = 1; r < data.length; r++) {
-    if (sesiKhusus(data[r][0])) return;
+    if (String(data[r][0]) === k.kode) return;
   }
   var kodeKeluar = String(Math.floor(100000 + Math.random() * 900000));
   sheet.appendRow([
-    TERM_KHUSUS.kode, KELAS_SEMUA, TERM_KHUSUS.paket, 'termquiz', TERM_KHUSUS.judul,
-    TERM_KHUSUS.durasiMenit, TERM_KHUSUS.buka, '', 'berjalan', kodeKeluar
+    k.kode, KELAS_SEMUA, k.paket, jenisPaket(k.paket), k.judul,
+    k.durasiMenit, k.buka, '', 'berjalan', kodeKeluar
   ]);
-  catatLog('sesi', TERM_KHUSUS.judul + ' dibuat otomatis (kode ' + TERM_KHUSUS.kode + ')');
+  catatLog('sesi', k.judul + ' dibuat otomatis (kode ' + k.kode + ')');
 }
 
 /**
@@ -94,7 +140,7 @@ function posisiKolom(n) {
 
 var KOLOM_BANK = [
   'id', 'unit', 'jenis', 'grup', 'tingkat', 'bobot', 'judul', 'deskripsi',
-  'contohInput', 'contohOutput', 'inputTersembunyi', 'outputKunci', 'kodeReferensi', 'kodeAwal'
+  'contohInput', 'contohOutput', 'inputTersembunyi', 'outputKunci', 'kodeReferensi', 'kodeAwal', 'pembahasan'
 ];
 
 /**
@@ -194,7 +240,7 @@ function json(obj) {
  * outputKunci dan kodeReferensi tidak pernah ikut (PRD §10).
  */
 function aksiSoal(p) {
-  var belum = tolakSebelumBuka(p.sesi);
+  var belum = tolakDiLuarJadwal(p.sesi);
   if (belum) return { ok: false, pesan: belum };
   var sesi = cariSesi(p.sesi);
   if (!sesi || sesi.status !== 'berjalan') {
@@ -224,7 +270,7 @@ function aksiSoal(p) {
 }
 
 function aksiSesi(p) {
-  var belum = tolakSebelumBuka(p.kode);
+  var belum = tolakDiLuarJadwal(p.kode);
   if (belum) return { ok: false, pesan: belum };
   var sesi = cariSesi(p.kode);
   if (!sesi) return { ok: false, pesan: 'Sesi tidak ditemukan atau sudah ditutup' };
@@ -237,7 +283,7 @@ function aksiSesi(p) {
  * _Bank, lalu menulis satu baris ke sheet nilai kelas.
  */
 function aksiNilai(b) {
-  var belum = tolakSebelumBuka(b.sesi);
+  var belum = tolakDiLuarJadwal(b.sesi, TOLERANSI_KIRIM_MENIT);
   if (belum) return { ok: false, pesan: belum };
   var sesi = cariSesi(b.sesi);
   if (!sesi || sesi.status !== 'berjalan') {
@@ -302,7 +348,10 @@ function aksiNilai(b) {
       }
     }
     var nilaiSoal = kunci.length === 0 ? 0 : Math.round((lulus / kunci.length) * 100);
-    perSoal.push({ soalId: soal.id, judul: soal.judul, lulus: lulus, total: kunci.length, nilai: nilaiSoal });
+    var rincian = { soalId: soal.id, judul: soal.judul, lulus: lulus, total: kunci.length, nilai: nilaiSoal };
+    // Pembahasan Pre-FE baru dikirim di sini, setelah jawaban dinilai.
+    if (sesi.paket === PRE_FE.paket && soal.pembahasan) rincian.pembahasan = soal.pembahasan;
+    perSoal.push(rincian);
     lulusTotal += lulus;
     testTotal += kunci.length;
     var bobot = bobotSama ? 1 : soal.bobot;
@@ -411,7 +460,7 @@ function aksiBukaSesi(b) {
   // semua kelas, jadi satu murid tidak pernah punya dua kode sesi yang sah.
   for (var r = 1; r < data.length; r++) {
     var beririsan = data[r][1] === b.kelas || data[r][1] === KELAS_SEMUA || b.kelas === KELAS_SEMUA;
-    // TERM QUIZ berjalan terpisah dan hanya ditutup guru secara langsung;
+    // Sesi tanpa kode (TERM QUIZ, Pre-FE, FE) berjalan terpisah dan hanya ditutup guru secara langsung;
     // membuka kuis kelas lain tidak boleh mematikannya.
     if (sesiKhusus(data[r][0])) continue;
     if (beririsan && data[r][8] === 'berjalan') {
@@ -550,14 +599,14 @@ function tandaiStatusProgres(sesi, nis, status) {
  */
 function statusTermQuiz(data) {
   for (var r = 1; r < data.length; r++) {
-    if (sesiKhusus(data[r][0])) return { kode: TERM_KHUSUS.kode, status: String(data[r][8]) };
+    if (String(data[r][0]) === TERM_KHUSUS.kode) return { kode: TERM_KHUSUS.kode, status: String(data[r][8]) };
   }
   return null;
 }
 
 function aksiSesiKelas(p) {
   pastikanPin(p.pin);
-  pastikanSesiKhusus();
+  SESI_KHUSUS.forEach(pastikanSesiKhusus);
   var data = sheetSesi().getDataRange().getValues();
   for (var r = data.length - 1; r >= 1; r--) {
     if ((data[r][1] === p.kelas || data[r][1] === KELAS_SEMUA) && data[r][8] === 'berjalan') {
@@ -723,7 +772,9 @@ function petaBank() {
       contoh: contoh,
       inputTersembunyi: inputTersembunyi,
       outputKunci: outputKunci,
-      kodeAwal: String(baris[idx.kodeAwal] || '')
+      kodeAwal: String(baris[idx.kodeAwal] || ''),
+      // Kolom O, hanya diisi untuk soal Pre-FE. Satu langkah per baris.
+      pembahasan: idx.pembahasan === undefined ? '' : String(baris[idx.pembahasan] || '')
     };
   }
   return peta;
@@ -824,7 +875,10 @@ function posisiPaket(paket) {
     // "remedial" di _Bank sehingga tidak ikut terambil komposisi acak TERM QUIZ.
     'remedial-tq': ['rm-p1', 'rm-p2', 'rm-p3', 'rm-p4', 'rm-p5', 'rm-p6', 'rm-p7', 'rm-p8'],
     // Uji Materi Unit 4: 7 soal tetap (4 mudah, 2 sedang, 1 sulit), nilainya masuk sheet Kuis.
-    'uji-u4': ['u4u-p1', 'u4u-p2', 'u4u-p3', 'u4u-p4', 'u4u-p5', 'u4u-p6', 'u4u-p7']
+    'uji-u4': ['u4u-p1', 'u4u-p2', 'u4u-p3', 'u4u-p4', 'u4u-p5', 'u4u-p6', 'u4u-p7'],
+    // Pre-FE dan FE: 10 soal tetap (2 Unit 1, 2 Unit 2, 3 Unit 3, 3 Unit 4).
+    'pre-fe': ['pf-p01', 'pf-p02', 'pf-p03', 'pf-p04', 'pf-p05', 'pf-p06', 'pf-p07', 'pf-p08', 'pf-p09', 'pf-p10'],
+    'fe': ['fe-p01', 'fe-p02', 'fe-p03', 'fe-p04', 'fe-p05', 'fe-p06', 'fe-p07', 'fe-p08', 'fe-p09', 'fe-p10']
   };
   if (peta[paket]) return peta[paket];
   var cocok = /^kuis-(u\d)$/.exec(paket);
@@ -842,7 +896,9 @@ function judulPaket(paket) {
   if (paket === 'term-1') return 'Term Quiz 1';
   if (paket === 'remedial-tq') return 'Remedial TQ';
   if (paket === 'uji-u4') return 'Uji Materi Unit 4';
-  if (paket === TERM_KHUSUS.paket) return TERM_KHUSUS.judul;
+  for (var i = 0; i < SESI_KHUSUS.length; i++) {
+    if (paket === SESI_KHUSUS[i].paket) return SESI_KHUSUS[i].judul;
+  }
   var cocok = /^kuis-u(\d)$/.exec(paket);
   return cocok ? 'Kuis Unit ' + cocok[1] : paket;
 }
@@ -963,7 +1019,8 @@ function tulisBarisNilai(b, nilai, lulusTotal, testTotal, perSoal, konfirmasi) {
 
 function cariSesi(kode) {
   if (!kode) return null;
-  if (sesiKhusus(kode)) pastikanSesiKhusus();
+  var khusus = cariKhusus(kode);
+  if (khusus) pastikanSesiKhusus(khusus);
   var data = sheetSesi().getDataRange().getValues();
   for (var r = 1; r < data.length; r++) {
     if (String(data[r][0]) === String(kode)) return barisKeSesi(data[r]);
