@@ -211,6 +211,10 @@ export function ambilPaket(kodeSesi: string, nis: string): PaketUjian {
   if (sesi.status !== 'berjalan') {
     throw new Error(`Sesi ${kodeSesi} sudah ditutup guru. Mintalah kode sesi yang baru.`);
   }
+  // Meniru Code.gs: FE hanya sekali per NIS.
+  if (sesi.paket === FE.paket && daftarKunci(K_KIRIM).some((k) => k.endsWith(`:${kodeSesi}:${nis}`))) {
+    throw new Error(`NIS ${nis} sudah mengumpulkan ${sesi.judul}. FE hanya dapat dikerjakan sekali.`);
+  }
   const def = PAKET_BY_ID.get(sesi.paket);
   if (!def) throw new Error('Paket ujian tidak dikenal');
   return {

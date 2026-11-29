@@ -248,6 +248,12 @@ function aksiSoal(p) {
   if (!sesi || sesi.status !== 'berjalan') {
     return { ok: false, pesan: 'Sesi tidak ditemukan atau sudah ditutup' };
   }
+  // FE hanya sekali: tanpa ini, murid bisa masuk lagi dari browser lain dengan NIS
+  // yang sama, memperbaiki soal yang gagal di percobaan pertama, lalu menimpa nilainya.
+  // Kiriman ulang karena jaringan tetap diterima: itu tidak meminta soal lagi.
+  if (sesi.paket === FE.paket && sudahMengumpulkan(sesi, String(p.nis || ''))) {
+    return { ok: false, pesan: 'NIS ' + p.nis + ' sudah mengumpulkan ' + sesi.judul + '. FE hanya dapat dikerjakan sekali.' };
+  }
   var soal = susunSoal(sesi, String(p.nis || ''));
   return {
     ok: true,
@@ -929,6 +935,19 @@ function jenisPaket(paket) {
 /** Banyak kolom "Nilai Soal" / "Kode Soal" di sheet nilai jenis ini. */
 function slotSoal(jenis) {
   return jenis === 'termquiz' ? 20 : 10;
+}
+
+/** Apakah NIS ini sudah punya baris nilai untuk sesi ini, di sheet kelas mana pun. */
+function sudahMengumpulkan(sesi, nis) {
+  for (var i = 0; i < KELAS.length; i++) {
+    var s = ss().getSheetByName(namaSheetNilai(KELAS[i], sesi.jenis));
+    if (!s) continue;
+    var data = s.getDataRange().getValues();
+    for (var r = 1; r < data.length; r++) {
+      if (String(data[r][1]) === nis && String(data[r][3]) === sesi.paket && String(data[r][4]) === String(sesi.kode)) return true;
+    }
+  }
+  return false;
 }
 
 function namaSheetNilai(kelas, jenis) {

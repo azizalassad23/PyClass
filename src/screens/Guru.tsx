@@ -7,7 +7,7 @@ import {
 } from '../lib/api';
 import { angkaId, jam, sejakDetik, tanggalPanjang } from '../lib/format';
 import { NAMA_SHEET_JENIS, PAKET } from '../lib/paket';
-import { KODE_KHUSUS, TERM_QUIZ } from '../lib/termQuiz';
+import { FE, KODE_KHUSUS, TERM_QUIZ } from '../lib/termQuiz';
 import { KELAS_LIST, type BarisRekap, type Kelas, type SesiInfo } from '../lib/types';
 import { baca, tulis } from '../lib/storage';
 
@@ -382,7 +382,9 @@ function PapanGuru({ pin, onKeluar }: { pin: string; onKeluar: () => void }) {
                     {/* Paket khusus dibuka murid dari menu beranda. Dibuka dari sini, ia
                         menjadi sesi biasa dengan kode 6 digit dan TANPA batas jam: soalnya
                         sama persis, cocok untuk uji coba guru sebelum jam buka. */}
-                    {PAKET.filter((p) => p.khusus).map((p) => (
+                    {/* FE tidak ditawarkan: sesi uji coba berkode 6 angka akan membuka soal FE
+                        sebelum harinya kepada siapa pun yang melihat kodenya. */}
+                    {PAKET.filter((p) => p.khusus && p.paket !== FE.paket).map((p) => (
                       <option key={p.paket} value={p.paket}>{p.judul} — uji coba guru, pakai kode sesi, tanpa batas jam</option>
                     ))}
                   </select>
