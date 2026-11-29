@@ -97,6 +97,19 @@ export function Hasil() {
               </div>
             </div>
 
+            {hasil.pembahasanTerkunci && (
+              <p
+                role="status"
+                style={{
+                  margin: '0 0 16px', padding: '14px 18px', borderRadius: 'var(--r-md)', fontSize: 14, lineHeight: 1.6,
+                  background: 'var(--brand-wash)', border: '1px solid var(--brand-line)', color: 'var(--brand-deep)',
+                }}
+              >
+                <b>Pembahasan belum terbuka.</b> Pembahasan hanya diberikan bila kamu mengerjakan minimal{' '}
+                {hasil.pembahasanTerkunci.minimal} soal; kamu mengerjakan {hasil.pembahasanTerkunci.dikerjakan} soal.
+              </p>
+            )}
+
             <section className="card" style={{ padding: 0, overflow: 'hidden', marginBottom: 24 }}>
               <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--line)', display: 'flex', gap: 10, alignItems: 'baseline', flexWrap: 'wrap' }}>
                 <h2 style={{ fontSize: 19, margin: 0 }}>Rincian per soal</h2>

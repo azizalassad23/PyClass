@@ -50,7 +50,7 @@ export const PRE_FE: SesiKhusus = {
   durasiMenit: 120,
   jumlahSoal: 10,
   rincian: '2 soal Unit 1 · 2 Unit 2 · 3 Unit 3 · 3 Unit 4, mudah–sedang',
-  pengantar: 'Latihan sebelum FE dari Unit 1–4. Setelah mengirim, buka pembahasan langkah demi langkah untuk setiap soal.',
+  pengantar: 'Latihan sebelum FE dari Unit 1–4. Setelah mengirim, pembahasan langkah demi langkah terbuka bila kamu mengerjakan minimal 5 soal.',
   bukaPada: Date.parse('2026-11-29T00:00:00+07:00'),
   labelBuka: 'Minggu, 29 November 2026',
   rute: '/pre-fe',

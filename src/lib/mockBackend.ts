@@ -15,6 +15,8 @@ import { baca, daftarKunci, tulis } from './storage';
 import { FE, KODE_KHUSUS, PRE_FE, sudahBuka, sudahTutup, TERM_QUIZ, type SesiKhusus } from './termQuiz';
 
 const SESI_KHUSUS: SesiKhusus[] = [TERM_QUIZ, PRE_FE, FE];
+/** Sama dengan PRE_FE.minimalPembahasan di Code.gs. */
+const PRE_FE_MINIMAL_PEMBAHASAN = 5;
 import type {
   BarisPantau, BarisRekap, Denyut, HasilPenilaian, Kelas, KelasSesi, KirimanKecurangan,
   PaketUjian, SesiInfo, Soal, SubmitPayload,
@@ -230,6 +232,12 @@ export function nilaiSubmisi(p: SubmitPayload): HasilPenilaian {
   let testTotal = 0;
   let bobotTotal = 0;
   let nilaiBerbobot = 0;
+  // Meniru Code.gs: pembahasan Pre-FE hanya bila minimal sekian soal dikerjakan.
+  const dikerjakan = p.jawaban.filter((j) => {
+    const isi = (j.kode ?? '').trim();
+    return isi !== '' && isi !== (BANK_BY_ID.get(j.soalId)?.kodeAwal ?? '').trim();
+  }).length;
+  const bukaPembahasan = p.paket === PRE_FE.paket && dikerjakan >= PRE_FE_MINIMAL_PEMBAHASAN;
 
   for (const jawaban of p.jawaban) {
     const soal = BANK_BY_ID.get(jawaban.soalId);
@@ -248,7 +256,7 @@ export function nilaiSubmisi(p: SubmitPayload): HasilPenilaian {
     const nilai = total === 0 ? 0 : Math.round((lulus / total) * 100);
     perSoal.push({
       soalId: soal.id, judul: soal.judul, lulus, total, nilai,
-      ...(p.paket === PRE_FE.paket && soal.pembahasan ? { pembahasan: soal.pembahasan } : {}),
+      ...(bukaPembahasan && soal.pembahasan ? { pembahasan: soal.pembahasan } : {}),
     });
     lulusTotal += lulus;
     testTotal += total;
@@ -272,6 +280,8 @@ export function nilaiSubmisi(p: SubmitPayload): HasilPenilaian {
 
   const hasil: HasilPenilaian = {
     ok: true, nilai, testLulus: lulusTotal, testTotal, perSoal, konfirmasi, perluDiulang,
+    pembahasanTerkunci: p.paket === PRE_FE.paket && !bukaPembahasan
+      ? { dikerjakan, minimal: PRE_FE_MINIMAL_PEMBAHASAN } : null,
   };
 
   // Baris duplikat (NIS + paket + sesi sama) menimpa, tidak menambah (PRD §11).

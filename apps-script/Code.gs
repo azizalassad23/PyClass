@@ -54,7 +54,9 @@ var PRE_FE = {
   judul: 'PRE-FE 2026/2027',
   durasiMenit: 120,
   buka: new Date('2026-11-29T00:00:00+07:00'),
-  labelBuka: 'Minggu, 29 November 2026'
+  labelBuka: 'Minggu, 29 November 2026',
+  // Pembahasan hanya dikirim bila sekurangnya sekian soal benar-benar dikerjakan.
+  minimalPembahasan: 5
 };
 
 /** FE: hanya dapat dikerjakan Selasa, 1 Desember 2026 pukul 10.00–12.00 WIB. */
@@ -329,6 +331,7 @@ function aksiNilai(b) {
   var testTotal = 0;
   var bobotTotal = 0;
   var nilaiBerbobot = 0;
+  var dikerjakan = 0;
 
   for (var i = 0; i < b.jawaban.length; i++) {
     var jw = b.jawaban[i];
@@ -339,6 +342,9 @@ function aksiNilai(b) {
     }
     var kunci = soal.outputKunci;
     var lulus = 0;
+    // "Dikerjakan" = kodenya diubah dari kode awal (sama dengan aturan di layar ujian).
+    var kodeMurid = String(jw.kode || '').trim();
+    if (kodeMurid !== '' && kodeMurid !== String(soal.kodeAwal || '').trim()) dikerjakan++;
     // Waktu habis saat murid masih diblokir anti-cheat: progres dianggap hangus.
     // Nilai dipaksa 0, termasuk soal yang kuncinya kebetulan keluaran kosong.
     if (b.status !== 'diblokir') {
@@ -357,6 +363,13 @@ function aksiNilai(b) {
     var bobot = bobotSama ? 1 : soal.bobot;
     bobotTotal += bobot;
     nilaiBerbobot += nilaiSoal * bobot;
+  }
+
+  // Pembahasan Pre-FE tertahan bila soal yang dikerjakan kurang dari batas minimal.
+  var pembahasanTerkunci = null;
+  if (sesi.paket === PRE_FE.paket && dikerjakan < PRE_FE.minimalPembahasan) {
+    for (var p = 0; p < perSoal.length; p++) delete perSoal[p].pembahasan;
+    pembahasanTerkunci = { dikerjakan: dikerjakan, minimal: PRE_FE.minimalPembahasan };
   }
 
   var nilai = bobotTotal === 0 ? 0 : Math.round(nilaiBerbobot / bobotTotal);
@@ -379,7 +392,8 @@ function aksiNilai(b) {
     testTotal: testTotal,
     perSoal: perSoal,
     konfirmasi: konfirmasi,
-    perluDiulang: perluDiulang
+    perluDiulang: perluDiulang,
+    pembahasanTerkunci: pembahasanTerkunci
   };
 }
 

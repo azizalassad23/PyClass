@@ -79,6 +79,8 @@ export interface HasilPenilaian {
   konfirmasi: string;
   /** Unit yang perlu diulang, dihitung server dari soal yang lemah. */
   perluDiulang?: string[];
+  /** Pre-FE: pembahasan tertahan karena soal yang dikerjakan kurang dari minimal. */
+  pembahasanTerkunci?: { dikerjakan: number; minimal: number } | null;
 }
 
 export interface GagalResponse {
