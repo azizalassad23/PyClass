@@ -55,6 +55,10 @@ var PRE_FE = {
   durasiMenit: 120,
   buka: new Date('2026-11-29T00:00:00+07:00'),
   labelBuka: 'Minggu, 29 November 2026',
+  tutup: new Date('2026-11-30T21:00:00+07:00'),
+  labelTutup: '21.00 WIB, Senin 30 November 2026',
+  // Murid yang mulai sebelum jam tutup tetap boleh mengirim sampai durasinya habis.
+  toleransiKirimMenit: 120,
   // Pembahasan hanya dikirim bila sekurangnya sekian soal benar-benar dikerjakan.
   minimalPembahasan: 5
 };
@@ -291,7 +295,8 @@ function aksiSesi(p) {
  * _Bank, lalu menulis satu baris ke sheet nilai kelas.
  */
 function aksiNilai(b) {
-  var belum = tolakDiLuarJadwal(b.sesi, TOLERANSI_KIRIM_MENIT);
+  var khusus = cariKhusus(b.sesi);
+  var belum = tolakDiLuarJadwal(b.sesi, (khusus && khusus.toleransiKirimMenit) || TOLERANSI_KIRIM_MENIT);
   if (belum) return { ok: false, pesan: belum };
   var sesi = cariSesi(b.sesi);
   if (!sesi || sesi.status !== 'berjalan') {

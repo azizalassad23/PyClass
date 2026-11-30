@@ -230,7 +230,8 @@ export function ambilPaket(kodeSesi: string, nis: string): PaketUjian {
 // ── Penilaian ────────────────────────────────────────────────────────────────
 
 export function nilaiSubmisi(p: SubmitPayload): HasilPenilaian {
-  tolakSebelumBuka(p.sesi, 15);
+  // Sama dengan toleransiKirimMenit di Code.gs: Pre-FE 120 menit, sesi berjam tutup lain 15 menit.
+  tolakSebelumBuka(p.sesi, p.sesi === PRE_FE.kode ? 120 : 15);
   const perSoal: HasilPenilaian['perSoal'] = [];
   let lulusTotal = 0;
   let testTotal = 0;

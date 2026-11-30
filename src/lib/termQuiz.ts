@@ -53,6 +53,8 @@ export const PRE_FE: SesiKhusus = {
   pengantar: 'Latihan sebelum FE dari Unit 1–4. Setelah mengirim, pembahasan langkah demi langkah terbuka bila kamu mengerjakan minimal 5 soal.',
   bukaPada: Date.parse('2026-11-29T00:00:00+07:00'),
   labelBuka: 'Minggu, 29 November 2026',
+  tutupPada: Date.parse('2026-11-30T21:00:00+07:00'),
+  labelTutup: '21.00 WIB, Senin 30 November 2026',
   rute: '/pre-fe',
 };
 
