@@ -7,7 +7,7 @@ import { UjianMasuk } from './screens/UjianMasuk';
 import { Ujian } from './screens/Ujian';
 import { Hasil } from './screens/Hasil';
 import { Guru } from './screens/Guru';
-import { TantanganLama, TantanganMenu, TantanganPertanyaan, TantanganUnit } from './screens/Tantangan';
+import { Remedial, TantanganLama, TantanganMenu, TantanganPertanyaan, TantanganUnit } from './screens/Tantangan';
 import { KuisCepat, LiveCoding, LiveCodingLama } from './screens/LiveCoding';
 
 /**
@@ -31,6 +31,7 @@ export default function App() {
           <Route path="/fe" element={<UjianMasuk khusus={FE} />} />
           <Route path="/ujian/kerjakan" element={<Ujian />} />
           <Route path="/ujian/hasil" element={<Hasil />} />
+          <Route path="/remedial" element={<Remedial />} />
           <Route path="/tantangan" element={<TantanganMenu />} />
           <Route path="/tantangan/pertanyaan" element={<TantanganPertanyaan />} />
           <Route path="/tantangan/pertanyaan/:unit" element={<TantanganUnit />} />

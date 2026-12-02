@@ -76,6 +76,33 @@ export function Beranda() {
           ))}
         </div>
 
+        <Link
+          to="/remedial"
+          style={{
+            display: 'block', marginTop: 20, textDecoration: 'none', color: 'inherit',
+            background: 'var(--leaf-wash)', border: '2px solid var(--leaf)', borderRadius: 'var(--r-xl)', padding: '21px 23px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}>
+            <span
+              aria-hidden="true"
+              style={{
+                width: 56, height: 56, borderRadius: 999, flex: 'none', background: 'var(--leaf-deep)', color: '#fff',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--display)', fontSize: 20,
+              }}
+            >
+              RM
+            </span>
+            <div style={{ flex: '1 1 260px', minWidth: 0 }}>
+              <h3 style={{ fontSize: 22, margin: '0 0 4px' }}>Remedial KKA</h3>
+              <p style={{ fontSize: 13.5, lineHeight: 1.55, color: 'var(--muted)', margin: 0 }}>
+                40 kartu soal Unit 1–4 · buka kartu, jawab sebelum waktu habis, langsung tahu benar atau salah
+              </p>
+            </div>
+            <span className="btn btn--primary" aria-hidden="true" style={{ pointerEvents: 'none' }}>Mulai →</span>
+          </div>
+        </Link>
+
         {MENU_KHUSUS.map((s) => <KartuKhusus key={s.kode} s={s} />)}
       </section>
 

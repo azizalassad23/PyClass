@@ -4,7 +4,7 @@ import { Header, NavBeranda } from '../components/Header';
 import { GAYA_ANIMASI, Konfeti } from '../components/Konfeti';
 import { StatusPython } from '../components/StatusPython';
 import {
-  KARTU, UNIT_TANTANGAN, WAKTU_TINGKAT, type KartuTantangan,
+  KARTU, KARTU_REMEDIAL, UNIT_TANTANGAN, WAKTU_TINGKAT, type KartuTantangan,
 } from '../content/tantangan';
 import { UNIT_BY_ID } from '../content/units';
 import { baca, hapus, tulis } from '../lib/storage';
@@ -168,18 +168,47 @@ export function TantanganUnit() {
   const unitId = (param ?? '').toUpperCase();
   const unit = UNIT_BY_ID.get(unitId);
   const semua = useMemo(() => KARTU.filter((k) => k.unit === unitId), [unitId]);
-  // Urutan diacak setiap kali unit dibuka dan setiap ganti murid, supaya
+  if (!unit || semua.length === 0) return <Navigate to="/tantangan/pertanyaan" replace />;
+  return (
+    <PapanKartu
+      key={unitId}
+      semua={semua}
+      judul={`${unit.id} · ${unit.judul}`}
+      jejak="Tantangan Kilat"
+      kunci={`tantangan:${unitId}`}
+      kembali={{ ke: '/tantangan/pertanyaan', label: 'Pilih unit' }}
+    />
+  );
+}
+
+/** Menu Remedial di beranda: 40 kartu Unit 1–4 dengan papan yang sama. */
+export function Remedial() {
+  return (
+    <PapanKartu
+      semua={KARTU_REMEDIAL}
+      judul="Remedial KKA · Unit 1–4"
+      jejak="Remedial KKA"
+      kunci="tantangan:remedial"
+      kembali={{ ke: '/', label: 'Beranda' }}
+    />
+  );
+}
+
+function PapanKartu({ semua, judul, jejak, kunci, kembali }: {
+  semua: KartuTantangan[];
+  judul: string;
+  jejak: string;
+  kunci: string;
+  kembali: { ke: string; label: string };
+}) {
+  // Urutan diacak setiap kali papan dibuka dan setiap ganti murid, supaya
   // murid yang menunggu giliran tidak bisa menghafal "kartu nomor 3".
   const [kartu, setKartu] = useState(() => acak(semua));
-  useEffect(() => { setKartu(acak(semua)); }, [semua]);
-  const kunci = `tantangan:${unitId}`;
   const [hasil, setHasil] = useState<Record<string, HasilKartu>>(() => baca(kunci, {}));
   const [terbuka, setTerbuka] = useState<KartuTantangan | null>(null);
   const { fase, panaskan } = usePython();
 
   useEffect(() => { panaskan(); }, [panaskan]);
-
-  if (!unit || semua.length === 0) return <Navigate to="/tantangan/pertanyaan" replace />;
 
   const simpan = (id: string, h: HasilKartu) => {
     const baru = { ...hasil, [id]: h };
@@ -199,13 +228,13 @@ export function TantanganUnit() {
 
   return (
     <div style={{ background: 'var(--cream)', minHeight: '100vh' }}>
-      <Header kanan={<NavBeranda />} jejak="Tantangan Kilat" />
+      <Header kanan={<NavBeranda />} jejak={jejak} />
       <main id="isi" className="shell" style={{ padding: 'clamp(22px, 4vw, 40px) clamp(16px, 3vw, 32px) 64px' }}>
         <div style={{ display: 'flex', alignItems: 'flex-end', gap: 16, flexWrap: 'wrap', marginBottom: 20 }}>
           <div style={{ flex: '1 1 320px' }}>
-            <Link to="/tantangan/pertanyaan" style={{ fontSize: 13, color: 'var(--muted-2)', textDecoration: 'none' }}>← Pilih unit</Link>
+            <Link to={kembali.ke} style={{ fontSize: 13, color: 'var(--muted-2)', textDecoration: 'none' }}>← {kembali.label}</Link>
             <h1 style={{ fontSize: 'clamp(28px, 4vw, 40px)', margin: '6px 0 0' }}>
-              {unit.id} · {unit.judul}
+              {judul}
             </h1>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
