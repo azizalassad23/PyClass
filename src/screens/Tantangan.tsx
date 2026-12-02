@@ -217,7 +217,7 @@ function PapanKartu({ semua, judul, jejak, kunci, kembali }: {
   };
 
   const muridBerikutnya = () => {
-    if (!window.confirm('Kosongkan semua kartu untuk murid berikutnya?')) return;
+    if (!window.confirm('Buka lagi semua kartu dan acak ulang posisinya? Hasil benar/salah yang sekarang akan dihapus.')) return;
     hapus(kunci);
     setHasil({});
     setKartu(acak(semua));
@@ -243,7 +243,7 @@ function PapanKartu({ semua, judul, jejak, kunci, kembali }: {
             <span className="pill pill--quiet">Waktu habis {hitung('habis')}</span>
             <span className="pill pill--quiet">Sisa {kartu.length - Object.keys(hasil).length}</span>
             <button type="button" className="btn btn--dark btn--sm" onClick={muridBerikutnya}>
-              Murid berikutnya
+              Acak ulang
             </button>
           </div>
         </div>
